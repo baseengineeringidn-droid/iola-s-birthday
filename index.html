@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Selamat Ulang Tahun, Annisa Fitriola!</title>
+  <style>
+    :root{--bg:#0f172a;--card:#081123;--text:#0f1720;--polaroid:#fbe9f0}
+    *{box-sizing:border-box}
+    body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,'Helvetica Neue',Arial;background:linear-gradient(135deg,#071029 0%, #0f172a 100%);color:var(--text);min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px}
+    .stage{width:100%;max-width:980px;background:radial-gradient(ellipse at top left, rgba(255,255,255,0.03), transparent 20%),var(--card);border-radius:18px;padding:28px;box-shadow:0 10px 30px rgba(2,6,23,0.6);position:relative;overflow:hidden}
+
+    header{display:flex;flex-direction:column;align-items:center;gap:8px;margin-bottom:6px;color:#fff}
+    h1{margin:0;font-size:2rem}
+    p.lead{margin:0;color:rgba(255,255,255,0.85);text-align:center}
+
+    /* polaroid */
+    .center{display:flex;align-items:center;justify-content:center;padding:18px}
+    #polaroidWrap{position:relative;width:360px}
+    #polaroid{background:var(--polaroid);border-radius:12px;padding:16px 16px 60px 16px;box-shadow:0 12px 30px rgba(2,6,23,0.6);position:relative;overflow:visible}
+    #polaroidPhoto{width:100%;height:420px;object-fit:cover;border-radius:8px;display:block;opacity:0;transition:opacity 600ms ease,transform 600ms ease;transform:scale(0.98)}
+    #polaroidCaption{position:absolute;left:0;right:0;bottom:10px;text-align:center;font-weight:700;color:#7a2a52}
+    #photoPlaceholder{width:100%;height:420px;display:flex;align-items:center;justify-content:center;border-radius:8px;background:linear-gradient(180deg,#ffdfee,#fff);color:#7a2a52;font-weight:600}
+
+    /* upload overlay */
+    #uploader{position:absolute;inset:0;display:flex;align-items:flex-end;justify-content:center;padding-bottom:8px;pointer-events:none}
+    #uploadBtn{pointer-events:auto;background:transparent;border:2px dashed rgba(122,42,82,0.18);padding:8px 12px;border-radius:10px;color:#7a2a52;font-weight:700;cursor:pointer}
+
+    /* canvas for particles over polaroid */
+    #animCanvas{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:360px;height:520px;pointer-events:none}
+
+    footer{margin-top:18px;color:rgba(255,255,255,0.6);font-size:0.9rem;text-align:center}
+
+    @media (max-width:420px){#polaroidWrap{width:92vw} #polaroidPhoto{height:60vh} #photoPlaceholder{height:60vh}}
+  </style>
+</head>
+<body>
+  <div class="stage" id="stage">
+    <header>
+      <h1>Selamat Ulang Tahun, Annisa Fitriola! 🎉</h1>
+      <p class="lead">Semoga hari ini dipenuhi cinta, tawa, dan kejutan manis. Aku sayang kamu 💖</p>
+    </header>
+
+    <div class="center">
+      <div id="polaroidWrap">
+        <div id="polaroid">
+          <label for="photoInput" style="cursor:pointer">
+            <div id="photoPlaceholder">Klik untuk unggah foto</div>
+            <img id="polaroidPhoto" src="" alt="Foto Annisa" />
+          </label>
+          <div id="polaroidCaption">Happy Birthday Annisa 💖</div>
+        </div>
+
+        <canvas id="animCanvas" width="360" height="520"></canvas>
+
+        <div id="uploader">
+          <input id="photoInput" type="file" accept="image/*" style="display:none" />
+          <div id="uploadBtn">Unggah Foto</div>
+        </div>
+      </div>
+    </div>
+
+    <footer>Halaman ini offline — cukup buka file HTML dan coba unggah fotonya.</footer>
+  </div>
+
+  <script>
+    const photoInput = document.getElementById('photoInput');
+    const uploadBtn = document.getElementById('uploadBtn');
+    const polaroidPhoto = document.getElementById('polaroidPhoto');
+    const photoPlaceholder = document.getElementById('photoPlaceholder');
+    const animCanvas = document.getElementById('animCanvas');
+    const ctx = animCanvas.getContext('2d');
+
+    // ensure canvas matches element size (css pixels)
+    function fitCanvas(){
+      const rect = animCanvas.getBoundingClientRect();
+      animCanvas.width = rect.width * devicePixelRatio;
+      animCanvas.height = rect.height * devicePixelRatio;
+      ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);
+    }
+    window.addEventListener('resize', fitCanvas);
+    fitCanvas();
+
+    uploadBtn.addEventListener('click', ()=> photoInput.click());
+    photoInput.addEventListener('change', handleFile);
+
+    function handleFile(e){
+      const f = e.target.files?.[0];
+      if(!f) return;
+      const url = URL.createObjectURL(f);
+      polaroidPhoto.src = url;
+      polaroidPhoto.onload = ()=>{
+        photoPlaceholder.style.display = 'none';
+        polaroidPhoto.style.opacity = 1;
+        polaroidPhoto.style.transform = 'scale(1)';
+        startParticles();
+      }
+    }
+
+    // Particle system: continuous love explosion + confetti
+    let particles = [];
+    let running = false;
+
+    function rand(min,max){ return Math.random()*(max-min)+min }
+
+    function spawnBurst(){
+      const w = animCanvas.width / devicePixelRatio;
+      const h = animCanvas.height / devicePixelRatio;
+      // spawn hearts in center area (around photo)
+      const cx = w/2;
+      const cy = h/2 - 20;
+      for(let i=0;i<25;i++){
+        const angle = rand(-Math.PI, Math.PI);
+        const speed = rand(1.5,5);
+        const size = rand(6,18);
+        const hue = Math.random()*360;
+        particles.push({x:cx,y:cy,vx:Math.cos(angle)*speed,vy:Math.sin(angle)*speed,life:rand(90,160),size,kind: Math.random()<0.55 ? 'heart' : 'confetti',hue,rot:rand(0,360),vr:rand(-4,4)});
+      }
+    }
+
+    function heartShapePath(x,y,s){
+      // simple heart using bezier (relative)
+      ctx.beginPath();
+      ctx.moveTo(x, y + s/4);
+      ctx.bezierCurveTo(x, y - s/2, x - s, y - s/2, x - s, y + s/4);
+      ctx.bezierCurveTo(x - s, y + s, x, y + s*1.3, x, y + s*1.6);
+      ctx.bezierCurveTo(x, y + s*1.3, x + s, y + s, x + s, y + s/4);
+      ctx.bezierCurveTo(x + s, y - s/2, x, y - s/2, x, y + s/4);
+      ctx.closePath();
+    }
+
+    function update(){
+      const w = animCanvas.width / devicePixelRatio;
+      const h = animCanvas.height / devicePixelRatio;
+      ctx.clearRect(0,0,w,h);
+
+      // occasional bursts
+      if(Math.random()<0.06) spawnBurst();
+
+      for(let i=particles.length-1;i>=0;i--){
+        const p = particles[i];
+        p.vy += 0.04; // gravity
+        p.x += p.vx; p.y += p.vy; p.life--;
+        p.rot += p.vr;
+
+        if(p.kind==='heart'){
+          ctx.save(); ctx.translate(p.x,p.y); ctx.rotate(p.rot*Math.PI/180);
+          ctx.fillStyle = `hsl(${p.hue} 80% 60%)`;
+          heartShapePath(0,0,p.size/6);
+          ctx.fill(); ctx.restore();
+        } else {
+          ctx.save(); ctx.translate(p.x,p.y); ctx.rotate(p.rot*Math.PI/180);
+          ctx.fillStyle = `hsl(${p.hue} 80% 60%)`;
+          ctx.fillRect(-p.size/2,-p.size/2,p.size,p.size*0.6);
+          ctx.restore();
+        }
+
+        // fade & remove
+        if(p.life<=0 || p.y>h+50 || p.x<-50 || p.x>w+50) particles.splice(i,1);
+      }
+
+      // gentle glow around photo when active
+      if(polaroidPhoto.src){
+        const gx = w/2; const gy = h/2 - 20; const maxR = Math.min(w,h)/2.8;
+        const g = ctx.createRadialGradient(gx,gy,10,gx,gy,maxR);
+        g.addColorStop(0,'rgba(255,192,203,0.28)');
+        g.addColorStop(0.6,'rgba(255,192,203,0.08)');
+        g.addColorStop(1,'rgba(255,192,203,0)');
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(gx,gy,maxR,0,Math.PI*2); ctx.fill();
+      }
+
+      if(running) requestAnimationFrame(update);
+    }
+
+    function startParticles(){ if(running) return; running=true; fitCanvas(); spawnBurst(); update(); }
+    function stopParticles(){ running=false; particles=[]; ctx.clearRect(0,0,animCanvas.width,animCanvas.height); }
+
+    // if user clears the photo (choose cancel), we won't run particles
+    // Offer double-click on photo to remove
+    polaroidPhoto.addEventListener('dblclick', ()=>{
+      polaroidPhoto.src = '';
+      polaroidPhoto.style.opacity = 0;
+      photoPlaceholder.style.display = 'flex';
+      stopParticles();
+    });
+
+    // keyboard hint: press H to trigger one manual burst
+    window.addEventListener('keydown', (e)=>{ if(e.key.toLowerCase()==='h') spawnBurst(); });
+  </script>
+</body>
+</html>
